@@ -55,7 +55,7 @@ DNN_with_matrix/
 │   │   └── loss_derivatives.png
 │   └── results/             # ภาพและ GIF แสดงผลการทดลองเทรน XOR ทั้ง 4 Loss
 │       ├── xor_4_losses.png
-│       └── xor_4_losses.gif
+│       └── xor_4_losses_race.gif
 ├── xor.py                   # ตัวอย่างการเทรนโมเดลแก้ปัญหา XOR
 └── README.md
 ```
@@ -132,7 +132,7 @@ DNN_with_matrix/
 ### 5. แอนิเมชันแข่งลด Loss ทั้ง 4 แบบในกราฟเดียว (Race Tracking GIF)
 แสดงการลดลงของทั้ง 4 Loss ในกราฟเดียว พร้อมซูมและติดตามแกน X/Y แบบ Real-time คล้ายกล้องตามการแข่งขันเพื่อดูว่า Loss ตัวไหนกำลังนำอยู่ล่างสุดในแต่ละช่วง Epoch
 
-![XOR 4 Loss Functions Race Tracking GIF](docs/results/xor_4_losses.gif)
+![XOR 4 Loss Functions Race Tracking GIF](docs/results/xor_4_losses_race.gif)
 
 ---
 
