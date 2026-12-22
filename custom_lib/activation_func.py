@@ -13,8 +13,9 @@ class Activation_func(ABC) :
                 ,x:cp.ndarray) -> cp.ndarray :
         pass
 
+    @abstractmethod
     def backward(self
-                 ,grad_x:cp.ndarray) -> cp.ndarray :
+                 ,grad:cp.ndarray) -> cp.ndarray :
         pass
 
 
@@ -27,8 +28,10 @@ class Relu(Activation_func) :
         return cp.maximum(x,0)
 
     def backward(self
-                ,grad_x:cp.ndarray) -> cp.ndarray :
-        return grad_x*(self.x>0).astype(grad_x.dtype)
+                ,grad:cp.ndarray) -> cp.ndarray :
+        result = grad*(self.x>0).astype(grad.dtype)
+        self.x = None
+        return result
 
 
 
@@ -45,8 +48,10 @@ class LeakyRelu(Activation_func) :
         return cp.where(self.x>0,self.x,self.value*self.x)
 
     def backward(self
-                 ,grad_x:cp.ndarray) -> cp.ndarray :
-        return grad_x*cp.where(self.x>0,1,self.value)
+                 ,grad:cp.ndarray) -> cp.ndarray :
+        result=grad*cp.where(self.x>0,1,self.value).astype(cp.float32)
+        self.x=None
+        return result
 
 
 
@@ -54,11 +59,69 @@ class LeakyRelu(Activation_func) :
 class Linear(Activation_func) :
 
     def forward(self,x:cp.ndarray) -> cp.ndarray :
-        self.x=x
         return x
 
-    def backward(self, grad_x: cp.ndarray) -> cp.ndarray:
-        return grad_x
+    def backward(self, grad:cp.ndarray) -> cp.ndarray:
+        return grad
 
-# test=Relu().backward(cp.array([[[1,2],[-1,2]]]))
-# print(test)
+
+
+
+class Sigmoid(Activation_func) :
+
+    def sigmoid(self)  -> cp.ndarray :
+        f=cp.exp(-cp.abs(self.x))
+        return cp.where(self.x>=0,1/(1+f),f/(1+f))
+
+    def forward(self,x:cp.ndarray) -> cp.ndarray :
+        self.x = x
+        self.fx:cp.ndarray = self.sigmoid()
+        return self.fx
+
+    def backward(self,grad:cp.ndarray) -> cp.ndarray :
+        result=grad*(self.fx * (1 - self.fx))
+        self.fx=None
+        self.x=None
+        return result
+
+
+
+
+class Tanh(Activation_func) :
+
+    def tanh(self) -> cp.ndarray :
+        return cp.tanh(self.x)
+
+    def forward(self,x:cp.ndarray) -> cp.ndarray :
+        self.x = x
+        self.fx:cp.ndarray = self.tanh()
+        return self.fx
+
+    def backward(self, grad: cp.ndarray) -> cp.ndarray:
+        result=grad*(1-(self.fx**2))
+        self.x=None
+        self.fx=None
+        return result
+
+
+
+
+class Softmax(Activation_func) :
+
+    def softmax(self) -> cp.ndarray :
+        x_shift=self.x-cp.max(self.x,axis=-1,keepdims=True)
+        ex = cp.exp(x_shift)
+        sum_ex=cp.sum(ex,axis=-1,keepdims=True)
+        return ex/sum_ex
+
+    def forward(self, x: cp.ndarray) -> cp.ndarray:
+        self.x = x
+        self.fx = self.softmax()
+        return self.fx
+
+    def backward(self, grad: cp.ndarray) -> cp.ndarray:
+        grad-=cp.sum(grad*self.fx,axis=-1,keepdims=True)
+        result=self.fx*grad
+        self.x=None
+        self.fx=None
+        return result

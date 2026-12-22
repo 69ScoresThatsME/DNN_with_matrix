@@ -39,6 +39,10 @@ class Mse_loss(Loss_func) :
         self.y_true = None
         return value
 
+
+
+
+
 class Mae_loss(Loss_func) :
     
     def forward(self,y_pred:cp.ndarray
@@ -54,3 +58,42 @@ class Mae_loss(Loss_func) :
         self.y_pred = None
         self.y_true = None
         return value
+
+
+
+
+class Cce_loss(Loss_func) :
+
+    def forward(self,y_pred:cp.ndarray
+                ,y_true:cp.ndarray) -> float :
+        self.n:int = y_pred.size
+        self.y_pred:cp.ndarray = cp.clip(y_pred,1e-7,1.0-1e-7)
+        self.y_true:cp.ndarray = y_true
+        value = cp.sum(y_true*cp.log(self.y_pred)).astype(cp.float32)
+        return -value/self.n
+
+    def backward(self) -> cp.ndarray :
+        result = (-self.y_true/self.y_pred)/self.n
+        self.y_true = None
+        self.y_pred = None
+        return result
+
+
+
+class Bce_loss(Loss_func) :
+
+    def forward(self, y_pred: cp.ndarray, y_true: cp.ndarray) -> float:
+        self.y_pred:cp.ndarray = cp.clip(y_pred,1e-7,1.0-1e-7)
+        self.y_true:cp.ndarray = y_true
+        self.n:int = y_pred.size
+        value = cp.sum((self.y_true*cp.log(self.y_pred))+((1-self.y_true)*cp.log(1-self.y_pred)))
+        return -value/self.n
+
+    def backward(self) -> cp.ndarray:
+        result=(self.y_pred-self.y_true)/(self.n*self.y_pred*(1-self.y_pred))
+        self.y_true = None
+        self.y_pred = None
+        return result
+
+
+
