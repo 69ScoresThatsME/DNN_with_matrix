@@ -8,7 +8,7 @@
 
 ## ที่มาและแรงบันดาลใจ
 
-ก่อนหน้านี้ผมเคยทดลองสร้าง Neural Network ด้วยแนวคิด OOP แบบ **1 Perceptron ต่อ 1 Class** และคำนวณผ่าน **NumPy** (สามารถดูได้จากโปรเจกต์ก่อนหน้า `personalproject/perceptron`) ซึ่งช่วยให้เห็นภาพการทำงานระดับโหนดได้ดี แต่มีข้อจำกัดด้านความเร็วและการประมวลผลที่ค่อนข้างช้าเมื่อโครงข่ายมีขนาดใหญ่ขึ้น
+ก่อนหน้านี้ผมเคยทดลองสร้าง Neural Network ด้วยแนวคิด OOP แบบ **1 Perceptron ต่อ 1 Class** และคำนวณผ่าน **NumPy** (สามารถดูได้จากโปรเจกต์ก่อนหน้า: [MachineLearning-from-scratch-until-it-able-to-do-DQN](https://github.com/69ScoresThatsME/MachineLearning-from-scratch-until-it-able-to-do-DQN)) ซึ่งช่วยให้เห็นภาพการทำงานระดับโหนดได้ดี แต่มีข้อจำกัดด้านความเร็วและการประมวลผลที่ค่อนข้างช้าเมื่อโครงข่ายมีขนาดใหญ่ขึ้น
 
 หลังจากที่ได้ศึกษา **Linear Algebra** เพิ่มเติม ผมจึงกลับมาออกแบบและพัฒนาใหม่โดยเปลี่ยนจากการคำนวณทีละโหนด มาเป็นการคูณเมทริกซ์ (Matrix Operations) ทั้งหมด และเปลี่ยนมาใช้ **CuPy** แทน NumPy ทำให้โครงข่ายทำงานได้มีประสิทธิภาพและรวดเร็วขึ้นอย่างชัดเจน
 
@@ -25,7 +25,8 @@
    - เข้าใจอย่างถ่องแท้ว่าเหตุใดจึงสามารถส่งค่า Gradient ย้อนกลับ (Backpropagation) จาก Output Layer ผ่านทีละ Layer เพื่อนำไปคำนวณ $\frac{\partial L}{\partial W}$ และ $\frac{\partial L}{\partial b}$ สำหรับอัปเดตพารามิเตอร์ได้อย่างถูกต้อง
 
 3. **Calculus & การพิสูจน์อนุพันธ์ด้วยตัวเอง**
-   - ฝึกวิเคราะห์และพิสูจน์อนุพันธ์ของ **Activation Functions** (`Sigmoid`, `Tanh`, `Softmax` รวมถึงการจัดรูป Jacobian ของ Softmax ด้วย Dot Product) และ **Loss Functions** (`MSE`, `MAE`, `BCE`, `CCE`) ก่อนนำไปเขียนเป็นโค้ดจริง
+   - ฝึกวิเคราะห์และพิสูจน์อนุพันธ์ของ **Activation Functions** (`Sigmoid`, `Tanh`, `Softmax` โดยไล่แก้จาก Chain Rule ปกติแยกกรณี $i = k$ และ $i \neq k$ แล้วจัดรูปด้วย Dot Product เพื่อให้มองภาพและเข้าใจได้ง่าย) และ **Loss Functions** (`MSE`, `MAE`, `BCE`, `CCE`) ก่อนนำไปเขียนเป็นโค้ดจริง
+   - เข้าใจชัดเจนว่าทำไมขาไป (`forward`) ของ Loss Function จึงคืนค่าเป็นสเกลาร์ (`float`) แต่ขากลับ (`backward`) จึงต้องคืนค่าเป็นเมทริกซ์ (`matrix`)
 
 4. **การจัดการ Batch ภายใน Sequential Model**
    - ออกแบบการทำงานแบบ Mini-Batch ในเมธอด `fit()` ตั้งแต่การสุ่มเรียงลำดับข้อมูลในแต่ละ Epoch (`cp.random.permutation`), การตัดแบ่งข้อมูลตาม `batch_size`, การสะสมค่า Loss เฉลี่ยตามขนาด Batch ไปจนถึงการจัดการรูปทรงเมทริกซ์ (Reshape / Transpose / Sum across batch axis) ภายใน `Dense.backward()`
@@ -46,10 +47,13 @@ DNN_with_matrix/
 │   ├── model.py             # Sequential Model (insert_Dense, compile, fit แบบ mini-batch, predict)
 │   └── optimizer.py         # Optimizer (SGD) สำหรับอัปเดต Weight และ Bias
 ├── docs/
-│   └── notes/               # ภาพบันทึกการทดและพิสูจน์สูตรคณิตศาสตร์ด้วยลายมือ
-│       ├── matrix_forward_backprop.png
-│       ├── activation_derivatives.jpg
-│       └── loss_derivatives.png
+│   ├── notes/               # ภาพบันทึกการทดและพิสูจน์สูตรคณิตศาสตร์ด้วยลายมือ
+│   │   ├── matrix_forward_backprop.png
+│   │   ├── activation_derivatives.jpg
+│   │   └── loss_derivatives.png
+│   └── results/             # ภาพและ GIF แสดงผลการทดลองเทรน XOR ทั้ง 4 Loss
+│       ├── xor_4_losses.png
+│       └── xor_4_losses.gif
 ├── xor.py                   # ตัวอย่างการเทรนโมเดลแก้ปัญหา XOR
 └── README.md
 ```
@@ -76,14 +80,77 @@ DNN_with_matrix/
 ![Matrix Forward Pass and Backpropagation Chain Rule](docs/notes/matrix_forward_backprop.png)
 
 ### 2. การหาอนุพันธ์ของ Activation Functions (`Sigmoid`, `Tanh`, `Softmax`)
-แสดงการหาอนุพันธ์ของ Sigmoid, Tanh และการพิสูจน์ Softmax Gradient ทั้งกรณี $i = k$ และ $i \neq k$ จนลดรูปเหลือ $\frac{\partial L}{\partial z_i} = a_i (g_i - g \cdot a)$
+แสดงการหาอนุพันธ์ของ `Sigmoid`, `Tanh` และการแก้สูตร `Softmax` โดยใช้วิธีไล่ Chain Rule แบบปกติแยกกรณี $i = k$ และ $i \neq k$ แล้วจัดรูปด้วย Dot Product จนได้ $\frac{\partial L}{\partial z_i} = a_i (g_i - g \cdot a)$ เพราะมองภาพและทำความเข้าใจได้ง่ายกว่า
+
+> **หมายเหตุ:** ที่ไม่ได้ทด `ReLU`, `LeakyReLU` และ `Linear` ลงในกระดาษ เนื่องจากเป็นฟังก์ชันที่สามารถคิดอนุพันธ์ในใจได้โดยไม่ต้องทด
 
 ![Activation Function Derivatives](docs/notes/activation_derivatives.jpg)
 
 ### 3. การหาอนุพันธ์ของ Loss Functions (`CCE`, `BCE`, `MSE`, `MAE`)
 แสดงการหาอนุพันธ์ $\frac{\partial L}{\partial a}$ ของ Loss Function แต่ละตัวเพื่อใช้เป็นจุดเริ่มต้นในการส่ง Gradient ย้อนกลับ
 
+> **หมายเหตุ:** จากการทดสูตรในส่วนนี้ทำให้เข้าใจชัดเจนว่าทำไมขาไป (`forward`) จึงคืนค่าเป็นเลขตัวเดียว (`float`) เพื่อบอกภาพรวมความคลาดเคลื่อนทั้งหมด แต่ขากลับ (`backward`) จึงต้องคืนค่าเป็นเมทริกซ์ (`matrix`) ที่มีขนาดเท่ากับผลทำนาย เพราะต้องเก็บอนุพันธ์ย่อย $\frac{\partial L}{\partial a_{ij}}$ ของทุกตำแหน่งสำหรับส่งย้อนกลับไปอัปเดตพารามิเตอร์ในแต่ละ Layer
+
 ![Loss Function Derivatives](docs/notes/loss_derivatives.png)
+
+---
+
+## ผลการทดลองกับ XOR (ทดสอบครบทั้ง 4 Loss Functions)
+
+> **หมายเหตุ:** การทดลองทั้งหมดด้านล่างใช้ Optimizer เป็น **`SGD`** (ณ ปัจจุบันยังไม่ได้เพิ่ม Adam / AdamW)
+
+### พารามิเตอร์และการตั้งค่าที่ใช้ในการทดลอง
+- **Dataset:** `XOR` จำนวน 4 ตัวอย่าง — `X = [[0, 0], [1, 0], [0, 1], [1, 1]]`
+- **Label (`y`):**
+  - แบบปกติ (ใช้กับ `MSE`, `MAE`, `BCE`): `[[0], [1], [1], [0]]` (shape `(4, 1)`)
+  - แบบ One-Hot (ใช้กับ `CCE`): `[[1, 0], [0, 1], [0, 1], [1, 0]]` (shape `(4, 2)`)
+- **โครงสร้างโมเดล (ใช้ `copy.deepcopy` เพื่อให้น้ำหนักเริ่มต้นเหมือนกัน):**
+  - Hidden Layer: `Dense(input_dim=(4, 2), layer=16, bias=True, activation=Relu())` (แชร์น้ำหนักเริ่มต้นเดียวกันทุกโมเดลด้วย `deepcopy`)
+  - Output Layer:
+    - สำหรับ `MSE`, `MAE`, `BCE`: `Dense(input_dim=(4, 16), layer=1, bias=True, activation=Sigmoid())` (`deepcopy` โมเดลเดียวกันทั้ง 3 ตัว)
+    - สำหรับ `CCE`: `Dense(input_dim=(4, 16), layer=2, bias=True, activation=Softmax())`
+- **Compile & Fit Parameters:**
+  - `optimizer = SGD(lr=0.1)`
+  - `loss = Mse_loss() / Mae_loss() / Bce_loss() / Cce_loss()`
+  - `batch_size = 4`, `epochs = 1500`, `seed = 1`
+
+### สรุปผลลัพธ์หลังเทรนครบ 1,500 Epochs
+
+| Loss Function | Output Layer | Label Format | Start Loss | Final Loss | Prediction (`[0,0], [1,0], [0,1], [1,1]`) |
+| :--- | :--- | :--- | :---: | :---: | :--- |
+| **`Mse_loss`** | `Sigmoid` (1) | ปกติ `[0, 1, 1, 0]` | `0.2086` | **`0.0047`** | `[0.1101, 0.9498, 0.9512, 0.0411]` |
+| **`Mae_loss`** | `Sigmoid` (1) | ปกติ `[0, 1, 1, 0]` | `0.4427` | **`0.0144`** | `[0.0415, 0.9939, 0.9954, 0.0054]` |
+| **`Bce_loss`** | `Sigmoid` (1) | ปกติ `[0, 1, 1, 0]` | `0.6048` | **`0.0103`** | `[0.0270, 0.9951, 0.9945, 0.0033]` |
+| **`Cce_loss`** | `Softmax` (2) | One-Hot | `0.3948` | **`0.0057`** | `[[0.9735, 0.0265], [0.0074, 0.9926], [0.0072, 0.9928], [0.9958, 0.0042]]` |
+
+### 4. กราฟเปรียบเทียบ Loss ทั้ง 4 แบบ (Static)
+
+![XOR 4 Loss Functions Comparison](docs/results/xor_4_losses.png)
+
+### 5. แอนิเมชันแสดงการลดลงของ Loss ทั้ง 4 แบบพร้อมกัน (GIF)
+
+![XOR 4 Loss Functions Convergence GIF](docs/results/xor_4_losses.gif)
+
+---
+
+## Roadmap (แผนการพัฒนาต่อ)
+
+- [ ] เพิ่ม Optimizer: **`Adam`**
+- [ ] เพิ่ม Optimizer: **`AdamW`**
+- [ ] เพิ่ม Regularization Layer: **`Dropout`**
+- [ ] พัฒนาต่อยอดไปจนถึง **`DQN` (Deep Q-Network)**
+
+---
+
+## สเปกเครื่องและสภาพแวดล้อมที่ใช้พัฒนา (Hardware & Environment)
+
+| รายการ | รายละเอียด |
+| :--- | :--- |
+| **OS** | Windows 11 Home (รันโค้ดผ่าน WSL + Conda) |
+| **CPU** | Intel Core i5-14600K |
+| **GPU** | NVIDIA GeForce GTX 1080 Ti (11 GB VRAM) |
+| **RAM** | 32 GB |
+| **Python / CuPy** | Python 3.11.15, CuPy 14.3.0 (CUDA 12.9) |
 
 ---
 
