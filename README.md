@@ -1,6 +1,8 @@
 # DNN with Matrix (Sequential Neural Network from Scratch)
 
-> **หมายเหตุ:** เนื้อหาและโครงสร้างของ `README.md` ฉบับนี้เรียบเรียงและจัดคำให้อ่านง่ายโดยใช้ AI ช่วยขัดเกลาภาษา จากแนวคิด โค้ด และบันทึกการทดสูตรคณิตศาสตร์ของผู้พัฒนาเองทั้งหมด
+> **หมายเหตุ:**
+> - เนื้อหาและโครงสร้างของ `README.md` ฉบับนี้เรียบเรียงและจัดคำให้อ่านง่ายโดยใช้ AI ช่วยขัดเกลาภาษา จากแนวคิด โค้ด และบันทึกการทดสูตรคณิตศาสตร์ของผู้พัฒนาเองทั้งหมด
+> - **โค้ดทั้งหมดใน `custom_lib/` เขียนด้วยตัวเองทั้งหมดโดยไม่มีการใช้ AI เขียนหรือสร้างโค้ดจาก prompt** มีเพียงการใช้ AI ในการปรึกษาแผนการเรียนรู้และวิธีทำความเข้าใจแนวคิดทางคณิตศาสตร์เท่านั้น
 
 โปรเจกต์นี้สร้างขึ้นเพื่อศึกษาและทำความเข้าใจการทำงานของ **Sequential Neural Network** ตั้งแต่พื้นฐาน (from scratch) โดยใช้ความรู้ด้าน **Linear Algebra**, **Multivariable Calculus** และ **Matrix Calculus** ร่วมกับการประมวลผลบน GPU ด้วย **CuPy**
 
@@ -127,9 +129,10 @@ DNN_with_matrix/
 
 ![XOR 4 Loss Functions Comparison](docs/results/xor_4_losses.png)
 
-### 5. แอนิเมชันแสดงการลดลงของ Loss ทั้ง 4 แบบพร้อมกัน (GIF)
+### 5. แอนิเมชันแข่งลด Loss ทั้ง 4 แบบในกราฟเดียว (Race Tracking GIF)
+แสดงการลดลงของทั้ง 4 Loss ในกราฟเดียว พร้อมซูมและติดตามแกน X/Y แบบ Real-time คล้ายกล้องตามการแข่งขันเพื่อดูว่า Loss ตัวไหนกำลังนำอยู่ล่างสุดในแต่ละช่วง Epoch
 
-![XOR 4 Loss Functions Convergence GIF](docs/results/xor_4_losses.gif)
+![XOR 4 Loss Functions Race Tracking GIF](docs/results/xor_4_losses.gif)
 
 ---
 
