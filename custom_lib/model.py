@@ -70,9 +70,9 @@ class Model:
                 self.loss_show+=self.loss.forward(self.forward(xb),yb)*len(batch)
                 self.backward(self.loss.backward())
                 self.update()
-
+            self.loss_show /= n
             if verbos :
-                print(f"epoch : {epoch} / {epochs} ||| loss : {self.loss_show/n:.4f}")
+                print(f"epoch : {epoch} / {epochs} ||| loss : {self.loss_show:.4f}")
 
 
 

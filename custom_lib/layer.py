@@ -63,5 +63,5 @@ class Dense:
         self.dL_by_dW=xt@grad_re
         if self.bias :
             self.dL_by_dB=grad_re.sum(axis=0,keepdims=True)
-        #return dZ/dA
+        #return dL/dX
         return grad @ self.w.T

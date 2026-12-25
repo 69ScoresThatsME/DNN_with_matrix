@@ -45,7 +45,6 @@ for i in range(1000) :
 
 
 
-
 # Gemini Helium Plot Generate
 loss_np = np.array([[float(cp.asnumpy(v)) if isinstance(v, cp.ndarray) else float(v) for v in run] for run in loss])
 loss_alt_np = np.array([[float(cp.asnumpy(v)) if isinstance(v, cp.ndarray) else float(v) for v in run] for run in loss_alt])
