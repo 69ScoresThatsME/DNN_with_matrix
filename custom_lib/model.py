@@ -36,7 +36,7 @@ class Model:
 
 
     def forward(self,x:cp.ndarray,training:bool = False) -> cp.ndarray :
-        if len(self.layer_list) > 0 and self.layer_list[0] and isinstance(self.layer_list[0],Dense) :
+        if self.layer_list[0].input_dim is None and isinstance(self.layer_list[0],Dense):
             self.layer_list[0]._build(x.shape)
         for layer in self.layer_list :
             if isinstance(layer,Dropout):

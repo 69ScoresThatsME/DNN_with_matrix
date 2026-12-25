@@ -86,9 +86,9 @@ class Sigmoid(Activation_func) :
         return self.fx
 
     def backward(self,grad:cp.ndarray) -> cp.ndarray :
-        result=grad*(self.fx * (1 - self.fx))
-        self.fx=None
-        self.x=None
+        result = grad * (self.fx * (1 - self.fx))
+        self.fx = None
+        self.x = None
         return result
 
 
@@ -129,8 +129,8 @@ class Softmax(Activation_func) :
         return self.fx
 
     def backward(self, grad: cp.ndarray) -> cp.ndarray:
-        grad-=cp.sum(grad*self.fx,axis=-1,keepdims=True)
-        result=self.fx*grad
-        self.x=None
-        self.fx=None
+        dot = cp.sum(grad*self.fx,axis=-1,keepdims=True)
+        result = self.fx * (grad-dot)
+        self.x = None
+        self.fx = None
         return result
