@@ -17,8 +17,11 @@ class Model:
 
     "Sequential Only"
     def insert_Layer(self,
-                     layer:Layer) ->Self :
-        if len(self.layer_list) > 0 :
+                     layer:Layer,
+                     strict_dim:tuple|None = None) ->Self :
+        if strict_dim is not None and isinstance(layer,Dense) and len(self.layer_list) == 0:
+            layer._build(strict_dim)
+        elif len(self.layer_list) > 0 :
             prev = self.layer_list[-1]
             if prev.output_dim is not None :
                 if isinstance(layer,Dropout) :
