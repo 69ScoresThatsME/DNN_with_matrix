@@ -29,7 +29,7 @@ class Relu(Activation_func) :
 
     def backward(self
                 ,grad:cp.ndarray) -> cp.ndarray :
-        result = grad*(self.x>0).astype(grad.dtype)
+        result = ( grad * (self.x > 0) ) .astype(grad.dtype)
         self.x = None
         return result
 
@@ -49,7 +49,7 @@ class LeakyRelu(Activation_func) :
 
     def backward(self
                  ,grad:cp.ndarray) -> cp.ndarray :
-        result=grad*cp.where(self.x>0,1,self.value).astype(cp.float32)
+        result=grad*cp.where(self.x>0, 1, self.value).astype(cp.float32)
         self.x=None
         return result
 
@@ -76,6 +76,7 @@ class Sigmoid(Activation_func) :
     def forward(self,x:cp.ndarray) -> cp.ndarray :
         self.x = x
         self.fx:cp.ndarray = self.sigmoid()
+        self.fx=cp.clip(self.fx,1e-7,1.0-1e-7)
         return self.fx
 
     def backward(self,grad:cp.ndarray) -> cp.ndarray :
@@ -117,6 +118,8 @@ class Softmax(Activation_func) :
     def forward(self, x: cp.ndarray) -> cp.ndarray:
         self.x = x
         self.fx = self.softmax()
+        self.fx = cp.maximum(self.fx,1e-12)
+        self.fx = self.fx/self.fx.sum(axis=-1, keepdims=True) 
         return self.fx
 
     def backward(self, grad: cp.ndarray) -> cp.ndarray:

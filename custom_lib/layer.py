@@ -1,7 +1,7 @@
 # import numpy as np
 import cupy as cp
 import math
-from custom_lib.activation_func import Relu,Activation_func
+from custom_lib.activation_func import Relu,Sigmoid,Softmax,Tanh,LeakyRelu,Linear,Activation_func
 
 
 
@@ -19,6 +19,10 @@ class Dense:
         self.layer_dim=layer
         self.bias=bias
         self.activation = activation if activation is not None else Relu()
+        # self.momentum_save_w :cp.ndarray|None  = None
+        # self.momentum_save_b :cp.ndarray|None = None
+        self.dL_by_dW        :cp.ndarray|None  = None
+        self.dL_by_dB        :cp.ndarray|None  = None
 
         if layer <= 0:
             raise ValueError("layer must > 0 !!!")
@@ -26,8 +30,13 @@ class Dense:
         temp.append(self.layer_dim)
         self.output_dim=(tuple(temp))
         self.x:cp.ndarray=None
-        self.w=cp.random.randn(self.input_dim[-1], self.layer_dim,
-                                       dtype=cp.float32) * math.sqrt(2.0/self.input_dim[-1])
+        value = 1.0
+        if isinstance(self.activation,(LeakyRelu,Relu)) :
+            value = 2.0
+        elif isinstance(self.activation,(Sigmoid,Softmax,Tanh,Linear)) :
+            value = 1.0
+        self.w = cp.random.randn(self.input_dim[-1], self.layer_dim,
+                                        dtype=cp.float32) * math.sqrt(value/self.input_dim[-1])
         self.b=cp.zeros((1,self.layer_dim), 
                         dtype=cp.float32) if bias==True else None
         

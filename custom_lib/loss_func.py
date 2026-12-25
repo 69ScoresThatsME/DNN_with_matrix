@@ -66,8 +66,10 @@ class Cce_loss(Loss_func) :
 
     def forward(self,y_pred:cp.ndarray
                 ,y_true:cp.ndarray) -> float :
-        self.n:int = y_pred.size
-        self.y_pred:cp.ndarray = cp.clip(y_pred,1e-7,1.0-1e-7)
+        self._validate_shape(y_pred,y_true)
+        self.n:int = y_pred.shape[0]
+        # self.y_pred:cp.ndarray = cp.clip(y_pred,1e-7,1.0-1e-7)
+        self.y_pred:cp.ndarray = y_pred
         self.y_true:cp.ndarray = y_true
         value = cp.sum(y_true*cp.log(self.y_pred)).astype(cp.float32)
         return -value/self.n
@@ -83,7 +85,8 @@ class Cce_loss(Loss_func) :
 class Bce_loss(Loss_func) :
 
     def forward(self, y_pred: cp.ndarray, y_true: cp.ndarray) -> float:
-        self.y_pred:cp.ndarray = cp.clip(y_pred,1e-7,1.0-1e-7)
+        self._validate_shape(y_pred,y_true)
+        self.y_pred:cp.ndarray=y_pred
         self.y_true:cp.ndarray = y_true
         self.n:int = y_pred.size
         value = cp.sum((self.y_true*cp.log(self.y_pred))+((1-self.y_true)*cp.log(1-self.y_pred)))
