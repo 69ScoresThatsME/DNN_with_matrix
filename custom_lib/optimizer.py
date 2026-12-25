@@ -21,8 +21,8 @@ class Sgd(Optimizer) :
                  momentum:float = 0.9, 
                  ema:bool = False):
         super().__init__(lr)
-        self.v_w:dict[Dense,cp.ndarray] = {}
-        self.v_b:dict[Dense,cp.ndarray] = {}
+        self.m_w:dict[Dense,cp.ndarray] = {}
+        self.m_b:dict[Dense,cp.ndarray] = {}
         self.ema = ema
         self.momentum:None|float = None
         if self.ema and (momentum == 0.9) :
@@ -39,26 +39,26 @@ class Sgd(Optimizer) :
         if dense.dL_by_dW is None :
             return
         
-        if dense not in self.v_w: 
-            self.v_w[dense] = dense.dL_by_dW * self.one_minus_b
+        if dense not in self.m_w: 
+            self.m_w[dense] = dense.dL_by_dW * self.one_minus_b
         else :
-            self.v_w[dense] = (self.momentum * self.v_w[dense]) + (dense.dL_by_dW * self.one_minus_b)
-        dense.w -= self.lr * self.v_w[dense]
+            self.m_w[dense] = (self.momentum * self.m_w[dense]) + (dense.dL_by_dW * self.one_minus_b)
+        dense.w -= self.lr * self.m_w[dense]
 
         # Bias
         if dense.bias and dense.dL_by_dB is not None :
-            if dense not in self.v_b :
-                self.v_b[dense] = dense.dL_by_dB * self.one_minus_b
+            if dense not in self.m_b :
+                self.m_b[dense] = dense.dL_by_dB * self.one_minus_b
             else :
-                self.v_b[dense] = (self.momentum * self.v_b[dense]) + (dense.dL_by_dB*self.one_minus_b)
-            dense.b -= self.lr * self.v_b[dense]
+                self.m_b[dense] = (self.momentum * self.m_b[dense]) + (dense.dL_by_dB*self.one_minus_b)
+            dense.b -= self.lr * self.m_b[dense]
 
 
 
 
 class Rmsprop(Optimizer) :
 
-    def __init__(self, lr: float = 0.01,
+    def __init__(self, lr: float = 0.001,
                  beta:float = 0.99, 
                  epsilon:float = 1e-8):
         super().__init__(lr)
@@ -77,17 +77,69 @@ class Rmsprop(Optimizer) :
             self.v_w[dense] = (self.one_minus_beta) * (dense.dL_by_dW**2)
         else :
             self.v_w[dense] = (self.v_w[dense] * self.beta) + ((self.one_minus_beta) * (dense.dL_by_dW**2))
-        dense.dL_by_dW -= self.lr * (  dense.dL_by_dW / (cp.sqrt(self.v_w[dense]) + self.epsilon)  )
+        dense.w -= self.lr * (  dense.dL_by_dW / (cp.sqrt(self.v_w[dense]) + self.epsilon)  )
 
         if dense.bias and dense.dL_by_dB is not None  :
             if dense not in self.v_b :
-                self.v_w[dense] = (self.one_minus_beta) * (dense.dL_by_dB**2)
+                self.v_b[dense] = (self.one_minus_beta) * (dense.dL_by_dB**2)
             else :
-                self.v_w[dense] = (self.v_b[dense] * self.beta) + ((self.one_minus_beta) * (dense.dL_by_dB**2))
-            dense.dL_by_dB -= self.lr * (  dense.dL_by_dB / (cp.sqrt(self.v_w[dense]) + self.epsilon)  )
+                self.v_b[dense] = (self.v_b[dense] * self.beta) + ((self.one_minus_beta) * (dense.dL_by_dB**2))
+            dense.b -= self.lr * (  dense.dL_by_dB / (cp.sqrt(self.v_b[dense]) + self.epsilon)  )
+
+
+
+
+class Adam(Optimizer) : #Finally I got thisss!!!!!!!
+
+        def __init__(self, lr: float = 0.001,
+                     epsilon:float = 1e-8,
+                     beta0:float = 0.9, 
+                     beta1:float = 0.99):
+            super().__init__(lr)
+            self.epsilon = epsilon
+            # from SgdEma
+            self.m_w:dict[Dense,cp.ndarray] = {}
+            self.m_b:dict[Dense,cp.ndarray] = {}
+            #from Rmsprop
+            self.v_w:dict[Dense,cp.ndarray] = {}
+            self.v_b:dict[Dense,cp.ndarray] = {}
+
+            self.t:dict[Dense,int] ={}
+            self.beta0 = beta0
+            self.beta1 = beta1
+            self.one_minus_beta0 = 1.0 - self.beta0
+            self.one_minus_beta1 = 1.0 - self.beta1
             
-        
 
+        def update(self,dense:Dense) -> None :
+            
+            if dense.dL_by_dW is None :
+                return
+            
+            #Trust m_dict is same denses as v_dict
+            if dense not in self.m_w :
+                self.t[dense] = 1
+                self.m_w[dense] = (self.one_minus_beta0) * dense.dL_by_dW
+                self.v_w[dense] = (self.one_minus_beta1) * dense.dL_by_dW**2
+            else :
+                self.t[dense] += 1
+                self.m_w[dense] = (self.beta0 * self.m_w[dense]) + ((self.one_minus_beta0) * dense.dL_by_dW)
+                self.v_w[dense] = (self.beta1 * self.v_w[dense]) + (self.one_minus_beta1) * dense.dL_by_dW**2
+            m_hat = self.m_w[dense] / (1.0 - self.beta0**(self.t[dense]))
+            v_hat = self.v_w[dense] / (1.0 - self.beta1**(self.t[dense]))
 
+            dense.w -= self.lr * (m_hat/(cp.sqrt(v_hat)+self.epsilon))
+
+            if dense.bias and dense.dL_by_dB is not None :
+                if dense not in self.m_b :
+                    self.m_b[dense] = (self.one_minus_beta0) * dense.dL_by_dB
+                    self.v_b[dense] = (self.one_minus_beta1) * dense.dL_by_dB**2
+                else :
+                    self.m_b[dense] = (self.beta0 * self.m_b[dense]) + ((self.one_minus_beta0) * dense.dL_by_dB)
+                    self.v_b[dense] = (self.beta1 * self.v_b[dense]) + (self.one_minus_beta1) * dense.dL_by_dB**2
+                m_hat = self.m_b[dense] / (1.0 - self.beta0**(self.t[dense]))
+                v_hat = self.v_b[dense] / (1.0 - self.beta1**(self.t[dense]))
+
+                dense.b -= self.lr * (m_hat/(cp.sqrt(v_hat)+self.epsilon))
 
 
