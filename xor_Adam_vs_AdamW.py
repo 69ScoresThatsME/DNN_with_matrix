@@ -22,7 +22,7 @@ for i in range(1000) :
     model.insert_Dense(Dense(activation=Softmax(),bias=True,layer=2,input_dim=(4,16)))
     model_alt = model.copy()
     model.compile(Adam(),Cce_loss())
-    model_alt.compile(Sgd(momentum=0.9,ema=True),Cce_loss())
+    model_alt.compile(Adam(weight_decay=True),Cce_loss())
     loss_r     = []
     loss_r_alt = []
 
@@ -64,7 +64,7 @@ fig, axes = plt.subplots(1, 3, figsize=(18, 5), sharey=True)
 # กราฟที่ 1: SGD ปกติ
 axes[0].fill_between(x_axis, avg_sgd - sd_sgd, avg_sgd + sd_sgd, color='gray', alpha=0.3, label='SD')
 axes[0].plot(x_axis, avg_sgd, color='#007BFF', linewidth=2.5, label='Avg')
-axes[0].set_title('SGD')
+axes[0].set_title('Adam')
 axes[0].set_xlabel('Step')
 axes[0].set_ylabel('Loss')
 axes[0].legend()
@@ -73,14 +73,14 @@ axes[0].grid(True, linestyle='--', alpha=0.5)
 # กราฟที่ 2: SGD Momentum 0.9
 axes[1].fill_between(x_axis, avg_mom - sd_mom, avg_mom + sd_mom, color='gray', alpha=0.3, label='SD')
 axes[1].plot(x_axis, avg_mom, color='#FF4500', linewidth=2.5, label='Avg')
-axes[1].set_title('SGD (momentum=0.9)')
+axes[1].set_title('AdamW')
 axes[1].set_xlabel('Step')
 axes[1].legend()
 axes[1].grid(True, linestyle='--', alpha=0.5)
 
 # กราฟที่ 3: เปรียบเทียบ Avg ทั้ง 2 ตัว
-axes[2].plot(x_axis, avg_sgd, color='#007BFF', linewidth=2.5, label='SGD Avg')
-axes[2].plot(x_axis, avg_mom, color='#FF4500', linewidth=2.5, label='SGD (momentum=0.9) Avg')
+axes[2].plot(x_axis, avg_sgd, color='#007BFF', linewidth=2.5, label='Adam Avg')
+axes[2].plot(x_axis, avg_mom, color='#FF4500', linewidth=2.5, label='AdamW Avg')
 axes[2].set_title('Compare Avg')
 axes[2].set_xlabel('Step')
 axes[2].legend()

@@ -59,7 +59,7 @@ class Sgd(Optimizer) :
 class Rmsprop(Optimizer) :
 
     def __init__(self, lr: float = 0.001,
-                 beta:float = 0.99, 
+                 beta:float = 0.999, 
                  epsilon:float = 1e-8):
         super().__init__(lr)
         self.v_w:dict[Dense,cp.ndarray] = {}
@@ -94,7 +94,9 @@ class Adam(Optimizer) : #Finally I got thisss!!!!!!!
         def __init__(self, lr: float = 0.001,
                      epsilon:float = 1e-8,
                      beta0:float = 0.9, 
-                     beta1:float = 0.99):
+                     beta1:float = 0.999,
+                     weight_decay:bool = False,
+                     lamda:float = 0.01):
             super().__init__(lr)
             self.epsilon = epsilon
             # from SgdEma
@@ -109,6 +111,9 @@ class Adam(Optimizer) : #Finally I got thisss!!!!!!!
             self.beta1 = beta1
             self.one_minus_beta0 = 1.0 - self.beta0
             self.one_minus_beta1 = 1.0 - self.beta1
+            self.weight_decay = weight_decay
+            self.lamda = lamda
+
             
 
         def update(self,dense:Dense) -> None :
@@ -128,7 +133,10 @@ class Adam(Optimizer) : #Finally I got thisss!!!!!!!
             m_hat = self.m_w[dense] / (1.0 - self.beta0**(self.t[dense]))
             v_hat = self.v_w[dense] / (1.0 - self.beta1**(self.t[dense]))
 
-            dense.w -= self.lr * (m_hat/(cp.sqrt(v_hat)+self.epsilon))
+            if self.weight_decay :
+                dense.w -= self.lr * ((self.lamda * dense.w) + (m_hat/(cp.sqrt(v_hat)+self.epsilon)))
+            else :
+                dense.w -= self.lr * (m_hat/(cp.sqrt(v_hat)+self.epsilon))
 
             if dense.bias and dense.dL_by_dB is not None :
                 if dense not in self.m_b :
