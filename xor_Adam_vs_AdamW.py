@@ -18,8 +18,8 @@ loss = []
 loss_alt = []
 for i in range(1000) :
     model=Model()
-    model.insert_Layer(Dense(activation=Relu(),bias=True,layer=16,input_dim=(4,2)))
-    model.insert_Layer(Dense(activation=Softmax(),bias=True,layer=2,input_dim=(4,16)))
+    model.insert_Layer(Dense(activation=Relu(),bias=True,layer=16))
+    model.insert_Layer(Dense(activation=Softmax(),bias=True,layer=2))
     model_alt = model.copy()
     model.compile(Adam(),Cce_loss())
     model_alt.compile(Adam(weight_decay=True),Cce_loss())

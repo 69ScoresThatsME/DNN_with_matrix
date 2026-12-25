@@ -134,7 +134,6 @@ class Adam(Optimizer) : #Finally I got thisss!!!!!!!
             if not isinstance(dense, Dense): 
                 return
             
-            
             if dense.dL_by_dW is None :
                 return
 

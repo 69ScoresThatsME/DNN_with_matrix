@@ -13,11 +13,19 @@ class Model:
 
 
     def __init__(self) :
-        self.layer_list:list[Layer]          = []
+        self.layer_list:list[Layer]  = []
 
     "Sequential Only"
     def insert_Layer(self,
                      layer:Layer) ->Self :
+        if len(self.layer_list) > 0 :
+            prev = self.layer_list[-1]
+            if prev.output_dim is not None :
+                if isinstance(layer,Dropout) :
+                    layer.input_dim = prev.output_dim
+                    layer.output_dim = prev.output_dim
+                elif isinstance(layer,Dense) :
+                    layer._build(prev.output_dim)
         self.layer_list.append(layer)
         return self
 
@@ -25,7 +33,8 @@ class Model:
 
 
     def forward(self,x:cp.ndarray,training:bool = False) -> cp.ndarray :
-
+        if len(self.layer_list) > 0 and self.layer_list[0] and isinstance(self.layer_list[0],Dense) :
+            self.layer_list[0]._build(x.shape)
         for layer in self.layer_list :
             if isinstance(layer,Dropout):
                 x=layer.forward(x,training=training)

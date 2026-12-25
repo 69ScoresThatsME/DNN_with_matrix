@@ -30,7 +30,7 @@ class Relu(Activation_func) :
     def backward(self
                 ,grad:cp.ndarray) -> cp.ndarray :
         if self.x is None:
-            raise ValueError("Must call forward before backward")
+            raise ValueError("x IS NONEEEEEEEEEEEE !!")
         result = ( grad * (self.x > 0) ) .astype(grad.dtype)
         self.x = None
         return result
