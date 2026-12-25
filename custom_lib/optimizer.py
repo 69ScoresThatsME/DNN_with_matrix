@@ -1,6 +1,6 @@
 import cupy as cp
 from abc import ABC, abstractmethod
-from custom_lib.layer import Dense
+from custom_lib.layer import Dense,Dropout,Layer
 
 class Optimizer(ABC) :
 
@@ -9,8 +9,9 @@ class Optimizer(ABC) :
          self.lr=lr
 
     @abstractmethod
-    def update(self,dense:Dense)->None :
+    def update(self,dense:Layer)->None :
         pass
+
 
 
 
@@ -22,6 +23,7 @@ class Sgd(Optimizer) :
                  momentum:float = 0.9, 
                  ema:bool = False):
         super().__init__(lr)
+        
         self.m_w:dict[Dense,cp.ndarray] = {}
         self.m_b:dict[Dense,cp.ndarray] = {}
         self.ema = ema
@@ -35,8 +37,12 @@ class Sgd(Optimizer) :
 
 
         
-    def update(self,dense:Dense) -> None:
+    def update(self,dense:Layer) -> None:
         # Weight
+
+        if not isinstance(dense, Dense): 
+            return
+
         if dense.dL_by_dW is None :
             return
         penalty =(dense.l1 * cp.sign(dense.w)) +  (dense.l2 * dense.w) 
@@ -69,8 +75,11 @@ class Rmsprop(Optimizer) :
         self.epsilon = epsilon
         self.one_minus_beta = 1.0 - beta
 
-    def update(self, dense:Dense) -> None :
+    def update(self, dense:Layer) -> None :
 
+        if not isinstance(dense, Dense): 
+            return
+        
         if dense.dL_by_dW is None :
             return
 
@@ -120,7 +129,11 @@ class Adam(Optimizer) : #Finally I got thisss!!!!!!!
 
             
 
-        def update(self,dense:Dense) -> None :
+        def update(self,dense:Layer) -> None :
+
+            if not isinstance(dense, Dense): 
+                return
+            
             
             if dense.dL_by_dW is None :
                 return

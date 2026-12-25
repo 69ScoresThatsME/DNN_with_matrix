@@ -29,6 +29,8 @@ class Relu(Activation_func) :
 
     def backward(self
                 ,grad:cp.ndarray) -> cp.ndarray :
+        if self.x is None:
+            raise ValueError("Must call forward before backward")
         result = ( grad * (self.x > 0) ) .astype(grad.dtype)
         self.x = None
         return result
@@ -49,6 +51,8 @@ class LeakyRelu(Activation_func) :
 
     def backward(self
                  ,grad:cp.ndarray) -> cp.ndarray :
+        if self.x is None:
+            raise ValueError("Must call forward before backward")
         result=grad*cp.where(self.x>0, 1, self.value).astype(cp.float32)
         self.x=None
         return result
@@ -71,7 +75,9 @@ class Sigmoid(Activation_func) :
 
     def sigmoid(self)  -> cp.ndarray :
         f=cp.exp(-cp.abs(self.x))
-        return cp.where(self.x>=0,1/(1+f),f/(1+f))
+        if self.x is None:
+            raise ValueError("Must call forward before backward")
+        return cp.where(self.x>=0, 1/(1+f), f/(1+f))
 
     def forward(self,x:cp.ndarray) -> cp.ndarray :
         self.x = x

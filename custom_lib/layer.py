@@ -2,11 +2,24 @@
 import cupy as cp
 import math
 from custom_lib.activation_func import Relu,Sigmoid,Softmax,Tanh,LeakyRelu,Linear,Activation_func
+from abc import ABC, abstractmethod
+
+class Layer(ABC) :
+
+    @abstractmethod
+    def __init__(self,input_dim:tuple):
+        pass
+
+    @abstractmethod
+    def forward(self, x:cp.ndarray) -> cp.ndarray:
+        pass
+
+    @abstractmethod
+    def backward(self, grad:cp.ndarray) -> cp.ndarray:
+        pass
 
 
-
-
-class Dense:
+class Dense(Layer):
 
 
     def __init__ (self, 
@@ -69,3 +82,30 @@ class Dense:
             self.dL_by_dB=grad_re.sum(axis=0,keepdims=True)
         #return dL/dX
         return grad @ self.w.T
+
+
+
+    
+class Dropout(Layer) :
+
+    def __init__(self ,input_dim:tuple,pass_:float = 0.8) :
+        self.input_dim = input_dim
+        self.pass_ = pass_
+        self.mask:cp.ndarray | None = None
+
+    def generate_mask(self,x_shape:tuple|None = None,) -> cp.ndarray:
+        shape = x_shape if x_shape is not None else self.input_dim
+        self.mask = (cp.random.rand(*shape) < self.pass_).astype(cp.float32) / self.pass_
+        return self.mask
+
+    def forward(self,x:cp.ndarray,training:bool = False) -> cp.ndarray :
+        if training :
+            return x * self.generate_mask(x.shape)
+        else :
+            return x
+
+    def backward(self,grad:cp.ndarray,training:bool = False) -> cp.ndarray :
+        if training :
+            return grad * self.mask
+        else :
+            return grad
