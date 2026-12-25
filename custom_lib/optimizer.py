@@ -15,6 +15,7 @@ class Optimizer(ABC) :
 
 
 
+
 class Sgd(Optimizer) :
     # Stochastic Gradient Descent + Momentum
     def __init__(self, lr: float = 0.01,
@@ -38,11 +39,11 @@ class Sgd(Optimizer) :
         # Weight
         if dense.dL_by_dW is None :
             return
-        
+        penalty =(dense.l1 * cp.sign(dense.w)) +  (dense.l2 * dense.w) 
         if dense not in self.m_w: 
-            self.m_w[dense] = dense.dL_by_dW * self.one_minus_b
+            self.m_w[dense] = (dense.dL_by_dW + penalty) * self.one_minus_b 
         else :
-            self.m_w[dense] = (self.momentum * self.m_w[dense]) + (dense.dL_by_dW * self.one_minus_b)
+            self.m_w[dense] = (self.momentum * self.m_w[dense]) + ((dense.dL_by_dW + penalty) * self.one_minus_b ) 
         dense.w -= self.lr * self.m_w[dense]
 
         # Bias
@@ -73,11 +74,14 @@ class Rmsprop(Optimizer) :
         if dense.dL_by_dW is None :
             return
 
+        penalty = (dense.l1 * cp.sign(dense.w)) +  (dense.l2 * dense.w) 
+        
+
         if dense not in self.v_w :
-            self.v_w[dense] = (self.one_minus_beta) * (dense.dL_by_dW**2)
+            self.v_w[dense] = (self.one_minus_beta) * ((dense.dL_by_dW + penalty)**2)
         else :
-            self.v_w[dense] = (self.v_w[dense] * self.beta) + ((self.one_minus_beta) * (dense.dL_by_dW**2))
-        dense.w -= self.lr * (  dense.dL_by_dW / (cp.sqrt(self.v_w[dense]) + self.epsilon)  )
+            self.v_w[dense] = (self.v_w[dense] * self.beta) + ((self.one_minus_beta) * ((dense.dL_by_dW + penalty)**2))
+        dense.w -= self.lr * (  (dense.dL_by_dW + penalty) / (cp.sqrt(self.v_w[dense]) + self.epsilon)  )
 
         if dense.bias and dense.dL_by_dB is not None  :
             if dense not in self.v_b :
@@ -120,16 +124,18 @@ class Adam(Optimizer) : #Finally I got thisss!!!!!!!
             
             if dense.dL_by_dW is None :
                 return
+
+            penalty = (dense.l1 * cp.sign(dense.w))
             
             #Trust m_dict is same denses as v_dict
             if dense not in self.m_w :
                 self.t[dense] = 1
-                self.m_w[dense] = (self.one_minus_beta0) * dense.dL_by_dW
-                self.v_w[dense] = (self.one_minus_beta1) * dense.dL_by_dW**2
+                self.m_w[dense] = (self.one_minus_beta0) * (dense.dL_by_dW + penalty)
+                self.v_w[dense] = (self.one_minus_beta1) * (dense.dL_by_dW + penalty)**2
             else :
                 self.t[dense] += 1
-                self.m_w[dense] = (self.beta0 * self.m_w[dense]) + ((self.one_minus_beta0) * dense.dL_by_dW)
-                self.v_w[dense] = (self.beta1 * self.v_w[dense]) + (self.one_minus_beta1) * dense.dL_by_dW**2
+                self.m_w[dense] = (self.beta0 * self.m_w[dense]) + ((self.one_minus_beta0) * (dense.dL_by_dW + penalty))
+                self.v_w[dense] = (self.beta1 * self.v_w[dense]) + (self.one_minus_beta1) * (dense.dL_by_dW + penalty)**2
             m_hat = self.m_w[dense] / (1.0 - self.beta0**(self.t[dense]))
             v_hat = self.v_w[dense] / (1.0 - self.beta1**(self.t[dense]))
 

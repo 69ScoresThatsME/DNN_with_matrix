@@ -13,7 +13,9 @@ class Dense:
                   input_dim:tuple, 
                   layer:int, 
                   bias = True, 
-                  activation:Activation_func | None = None):
+                  activation:Activation_func | None = None,
+                  l1:float = 0,
+                  l2:float = 0):
 
         self.input_dim=input_dim
         self.layer_dim=layer
@@ -23,6 +25,8 @@ class Dense:
         # self.momentum_save_b :cp.ndarray|None = None
         self.dL_by_dW        :cp.ndarray|None  = None
         self.dL_by_dB        :cp.ndarray|None  = None
+        self.l1 = l1
+        self.l2 = l2
 
         if layer <= 0:
             raise ValueError("layer must > 0 !!!")
