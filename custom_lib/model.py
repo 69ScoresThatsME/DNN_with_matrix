@@ -57,6 +57,14 @@ class Model:
 
 
 
+    def penalty(self) :
+        total:float = 0.0
+        for layer in self.layer_list :
+            total += layer.penalty()
+        return total
+
+
+
     def update(self) -> None :
         for layer in self.layer_list :
             self.optimizer.update(layer)
@@ -85,7 +93,7 @@ class Model:
                 batch=idx[i:i+batch_size]
                 xb=x[batch]
                 yb=y[batch]
-                self.loss_show+=self.loss.forward(self.forward(xb, training=True),yb)*len(batch)
+                self.loss_show+=(self.loss.forward(self.forward(xb, training=True),yb) * len(batch)) + self.penalty()
                 self.backward(self.loss.backward(), training=True)
                 self.update()
             self.loss_show /= n

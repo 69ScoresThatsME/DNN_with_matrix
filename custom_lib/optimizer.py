@@ -133,11 +133,11 @@ class Adam(Optimizer) : #Finally I got thisss!!!!!!!
 
             if not isinstance(dense, Dense): 
                 return
-            
+                
             if dense.dL_by_dW is None :
                 return
 
-            penalty = (dense.l1 * cp.sign(dense.w))
+            penalty = (dense.l1 * cp.sign(dense.w)) +  (dense.l2 * dense.w)
             
             #Trust m_dict is same denses as v_dict
             if dense not in self.m_w :

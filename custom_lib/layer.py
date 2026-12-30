@@ -20,6 +20,11 @@ class Layer(ABC) :
     def backward(self, grad:cp.ndarray) -> cp.ndarray:
         pass
 
+    def penalty(self) -> float:
+        return 0.0
+
+
+
 
 class Dense(Layer):
 
@@ -95,6 +100,16 @@ class Dense(Layer):
 
 
 
+    def penalty(self) -> float :
+        penalty:float = 0.0
+        if self.l1 > 0 :
+            penalty += self.l1 * cp.sum(cp.absolute(self.w))
+        if self.l2 > 0 :
+            penalty += self.l2 * 0.5 * (cp.sum(cp.square(self.w)))
+        return penalty
+
+
+
     
 class Dropout(Layer) :
 
@@ -122,3 +137,5 @@ class Dropout(Layer) :
             return grad * self.mask
         else :
             return grad
+
+    
