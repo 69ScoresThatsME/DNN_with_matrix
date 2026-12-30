@@ -7,33 +7,41 @@ import random
 class To_point :
 
     def __init__(self) :
-        self.x:float    = 1080 - 1
-        self.z:float    = 1080 - 1
-        self.y:float    = 1080 - 1
-        self.player_pos = np.array([[self.x / 2.0], 
-                                    [self.y / 2.0], 
-                                    [self.z / 2.0]]).astype(np.float32)
-        self.base_forward_vec = np.array([[1],
-                                          [0],
-                                          [0]]).astype(np.float32)
-        self.forward_vec = self.base_forward_vec
+        self.x:float                            = 1080 - 1
+        self.z:float                            = 1080 - 1
+        self.y:float                            = 1080 - 1
+        self.player_pos                         = np.array([[self.x / 2.0], 
+                                                            [self.y / 2.0], 
+                                                            [self.z / 2.0]]).astype(np.float32)
+        self.base_forward_vec                   = np.array([[1],
+                                                            [0],
+                                                            [0]]).astype(np.float32)
+        self.forward_vec                        = self.base_forward_vec.copy()
+        self.prev_player_pos                    = self.player_pos.copy()
         # shape 3,1
-        self.build_check = False
-        self.pitch:float = 0.0
-        self.yaw:float   = 0.0
-        self.goal_list:list[np.ndarray] = []
-        self.goal_status:list[bool] = []
+        self.build_check                        = False
+        self.pitch:float                        = 0.0
+        self.yaw:float                          = 0.0
+        self.goal_list:list[np.ndarray]         = []
+        self.goal_status:list[bool]             = []
+        self.max_step:int                       = 0
+        self.current_step:int                   = 0
+        self.rotate_matrix:np.ndarray           = np.eye(3, dtype=np.float32)
+        self.earn:bool                          = False
 
 
     def build(self,number:int = 1) -> bool:
         if number <= 0 :
             return False
-        
+        former_pos=self.player_pos
         for _ in range(number):    
             temp:Goal = Goal()
-            temp.spawn(self.goal_list,self.player_pos,(random.random()*539)+1)
+            temp.spawn(self.goal_list,self.player_pos,(random.random() * (539 - 200)) + 170)
             self.goal_list.append(temp.pos)
             self.goal_status.append(True)
+            self.max_step += int(dist(temp.pos, former_pos,value=True) / 11)
+            former_pos = temp.pos
+        self.max_step = max(40, self.max_step)
         return True
 
 
@@ -47,8 +55,19 @@ class To_point :
             
         delta_pitch = float(params[0])
         delta_yaw = float(params[1])
-        self.pitch = (self.pitch + delta_pitch) % (2 * math.pi)
-        self.yaw   = (self.yaw + delta_yaw) % (2 * math.pi)
+        tem_p = 0.45 * math.pi
+        temp = (self.pitch + (delta_pitch * tem_p))
+        if temp > tem_p :
+            temp = tem_p 
+        elif temp < -tem_p :
+            temp = -tem_p
+        self.pitch = temp
+        temp = (self.yaw + (delta_yaw * 0.45 * math.pi))
+        if temp > math.pi :
+            temp = -math.pi + (temp % math.pi)
+        elif temp < -math.pi :
+            temp = math.pi - (-temp % math.pi)
+        self.yaw = temp
 
         rotate_z = self.pitch
         rotate_y = self.yaw
@@ -56,6 +75,7 @@ class To_point :
                          [  math.sin(rotate_z),                         math.cos(rotate_z),                            0.0],
                          [  math.cos(rotate_z) * math.sin(rotate_y),  -(math.sin(rotate_z) * math.sin(rotate_y)),      math.cos(rotate_y)  ]]
         rotate_matrix = np.array(rotate_matrix).astype(np.float32)
+        self.rotate_matrix = rotate_matrix
         # rotate shape 3,3
         self.forward_vec = (rotate_matrix @ self.base_forward_vec)
         # vec shap 3,1
@@ -64,10 +84,17 @@ class To_point :
 
 
     def move(self, scale:float = 0) -> np.ndarray :
-        scale = max(0, scale)
         self.player_pos += self.forward_vec * scale
         return self.player_pos
 
+
+
+    def _check(self) -> None :
+        for pos,i in zip(self.goal_list,range(len(self.goal_list))) :
+            if dist(pos,self.player_pos,value=True) <= 0.0 :
+                if self.goal_status[i] == True :
+                    self.goal_status[i] = False
+                    self.earn = True
     
 
     def outOfBorder(self) -> bool :
@@ -81,7 +108,26 @@ class To_point :
 
     
 
-    def check(self) :
+    def is_over(self) -> tuple :
+        if len(self.goal_status) == 0 :
+            raise IndexError("status list == 0 !!!!!")
+        if self.outOfBorder() :
+            return True,1
+
+        checker:bool = False
+        for i in reversed(range(len(self.goal_status))) :
+            if checker :
+                if self.goal_status[i] == 1 :
+                    return True,3
+            if self.goal_status[i] == 0 :
+                checker = True
+        if np.sum(np.array(self.goal_status)) == 0 :
+            return True,-1
+        if (self.max_step - self.current_step <= 0) :
+            return True,2
+        return False,0
+
+
 
     def get_state(self,number:int = 1) -> np.ndarray :
         if not self.build_check :
@@ -94,22 +140,55 @@ class To_point :
                                 value=True))
         dist_np = np.array(dist_np).reshape(1, len(self.goal_list))
         dist_np = np.array(dist_np, dtype=np.float32).flatten()
-
+        goal_list = np.array(self.goal_list).reshape(-1,3) - self.player_pos.reshape(-1,3)
+        if self.rotate_matrix is None :
+                    raise TypeError("rotate_matrix is None!!!!!!!!!")
         state = np.concatenate([
-                np.array(self.goal_status, dtype=np.float32).flatten(),
-                self.player_pos.astype(np.float32).flatten() / self.x, # ตำแหน่งผู้เล่น = ตำแหน่งผู้เล่น / 1079
-                dist_np / math.sqrt(3 * (self.x ** 2)), # ระยะทาง = ระยะทาง / maxระยะทาง
-                np.array([self.pitch, self.yaw], dtype=np.float32) / (2 * math.pi),]).reshape(1, -1)
-                # shape = (1, (2*n)+5)
-
+                np.array(self.goal_status, dtype=np.float32).flatten(), #0,1 
+                dist_np / math.sqrt(3 * (self.x ** 2)), # ระยะทาง = ระยะทาง / maxระยะทาง ~[0,1)
+                ((goal_list.reshape(-1, 3) @ self.rotate_matrix) / np.sqrt(np.sum(goal_list**2,axis=1,keepdims=True)+1e-8)).flatten(), #ตำแหน่ง target-playerpos rotateเข้าแกนผู้เล่น unit vector -1,1
+                self.player_pos.astype(np.float32).flatten() / self.x, # ตำแหน่งผู้เล่น = ตำแหน่งผู้เล่น / 1079 [0,1)
+                np.array([math.cos(self.pitch), math.sin(self.pitch), math.cos(self.yaw), math.sin(self.yaw)], dtype=np.float32) ]).reshape(1, -1) #pitch,yaw [0,1]
         return state
 
 
 
-    def step(self, degree_:np.ndarray, move_:float) -> np.ndarray :
+    def get_reward(self,case:int) -> float :
+        reward:float = 0.0
+        for i in range(len(self.goal_status)) :
+            
+            if self.goal_status[i] == True :
+                dist_ = dist(self.player_pos, self.goal_list[i], value = True)
+                prev_dist_ = dist(self.prev_player_pos, self.goal_list[i], value = True)
+                reward += (prev_dist_ - dist_ ) / 150.0
+                
+                if case == 1 :
+                    reward = -5 #เดินออก
+                elif case == 2 :
+                    reward = -10 #เดินเต็ม
+                elif case == 3 :
+                    reward = -10 #เก็บไม่เรียง
+                else :
+                    reward += 5 if self.earn else 0
+                break
+
+        if case == -1 :
+            reward += 5 * len(self.goal_status)
+
+        self.earn = False
+
+        return reward
+
+
+
+    def step(self, degree_:np.ndarray, move_:float) -> tuple :
+        self.prev_player_pos = self.player_pos.copy()
         self.rotate(degree_.reshape(2,))
-        self.move(move_)
-        return np.zeros(4)
+        self.move((move_ + 1.1) * 22)
+        self.current_step += 1
+        self._check()
+        over,case = self.is_over()
+        return (self.get_state(),over,self.get_reward(case))
 
 
 
@@ -137,8 +216,8 @@ class Goal :
 
         while True :
             offset = np.array([[1.0], 
-                                       [0.0], 
-                                       [0.0]], dtype=np.float32) * range
+                               [0.0], 
+                               [0.0]], dtype=np.float32) * range
             
             rotate_z:float = random.random() * 2 * math.pi
             rotate_y:float = random.random() * 2 * math.pi
@@ -157,15 +236,15 @@ class Goal :
                 break
 
         return True
-                    
 
 
 
 
 def dist(x:np.ndarray, 
             y:np.ndarray,
-            value:bool = False) -> bool|float :
+            value:bool = False,
+            bypass:bool = False) -> bool|float :
     dist = math.sqrt(np.sum((x-y)**2))
     if value :
-        return dist
-    return True if dist >= 70 else False 
+        return dist if bypass else max(0.0, dist - 60.0)
+    return True if dist >= 100 else False 
