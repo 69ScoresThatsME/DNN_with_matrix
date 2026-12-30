@@ -93,7 +93,7 @@ class Model:
                 batch=idx[i:i+batch_size]
                 xb=x[batch]
                 yb=y[batch]
-                self.loss_show+=(self.loss.forward(self.forward(xb, training=True),yb) * len(batch)) + self.penalty()
+                self.loss_show+=((self.loss.forward(self.forward(xb, training=True),yb) + self.penalty()) * len(batch)) 
                 self.backward(self.loss.backward(), training=True)
                 self.update()
             self.loss_show /= n

@@ -6,7 +6,7 @@ import random
 
 class To_point :
 
-    def __init__(self) :
+    def __init__(self,rnge:int = 5) :
         self.x:float                            = 1080 - 1
         self.z:float                            = 1080 - 1
         self.y:float                            = 1080 - 1
@@ -23,25 +23,34 @@ class To_point :
         self.pitch:float                        = 0.0
         self.yaw:float                          = 0.0
         self.goal_list:list[np.ndarray]         = []
-        self.goal_status:list[bool]             = []
+        self.goal_status:list[int]              = []
         self.max_step:int                       = 0
         self.current_step:int                   = 0
         self.rotate_matrix:np.ndarray           = np.eye(3, dtype=np.float32)
         self.earn:bool                          = False
+        self.rnge                               = rnge
+        self.wrong_order: bool                  = False
 
 
     def build(self,number:int = 1) -> bool:
+        self.number = number
         if number <= 0 :
             return False
         former_pos=self.player_pos
-        for _ in range(number):    
+        for _ in range(self.rnge):    
             temp:Goal = Goal()
             temp.spawn(self.goal_list,self.player_pos,(random.random() * (539 - 200)) + 170)
-            self.goal_list.append(temp.pos)
-            self.goal_status.append(True)
+            if _+1 > number :
+                            self.goal_list.append(np.zeros((3, 1), dtype=np.float32))
+                            self.goal_status.append(0)
+                            continue
+            else :
+                self.goal_status.append(-1)
+                self.goal_list.append(temp.pos)
             self.max_step += int(dist(temp.pos, former_pos,value=True) / 11)
             former_pos = temp.pos
         self.max_step = max(40, self.max_step)
+        self.goal_status[0] = 1
         return True
 
 
@@ -91,11 +100,16 @@ class To_point :
 
     def _check(self) -> None :
         for pos,i in zip(self.goal_list,range(len(self.goal_list))) :
+            if self.goal_status[i] == 0:
+                continue
             if dist(pos,self.player_pos,value=True) <= 0.0 :
-                if self.goal_status[i] == True :
-                    self.goal_status[i] = False
+                if self.goal_status[i] == 1:
+                    self.goal_status[i] = 0
+                    if i + 1 < len(self.goal_status) and self.goal_status[i + 1] == -1:
+                        self.goal_status[i + 1] = 1
                     self.earn = True
-    
+                elif self.goal_status[i] == -1:
+                    self.wrong_order = True
 
     def outOfBorder(self) -> bool :
         x = self.player_pos[0, 0]
@@ -114,17 +128,15 @@ class To_point :
         if self.outOfBorder() :
             return True,1
 
-        checker:bool = False
-        for i in reversed(range(len(self.goal_status))) :
-            if checker :
-                if self.goal_status[i] == 1 :
-                    return True,3
-            if self.goal_status[i] == 0 :
-                checker = True
-        if np.sum(np.array(self.goal_status)) == 0 :
+        if self.wrong_order:
+            return True, 3
+        
+        if np.sum(np.where(np.array(self.goal_status)==0,True,False)) == self.rnge :
             return True,-1
+        
         if (self.max_step - self.current_step <= 0) :
             return True,2
+        
         return False,0
 
 
@@ -143,12 +155,19 @@ class To_point :
         goal_list = np.array(self.goal_list).reshape(-1,3) - self.player_pos.reshape(-1,3)
         if self.rotate_matrix is None :
                     raise TypeError("rotate_matrix is None!!!!!!!!!")
+        a = np.array(self.goal_status, dtype=np.float32).flatten() #0,1 
+        b = dist_np / math.sqrt(3 * (self.x ** 2)) # ระยะทาง = ระยะทาง / maxระยะทาง ~[0,1) + mask[[0],[0],[0]]
+        c = ((goal_list.reshape(-1, 3) @ self.rotate_matrix) / np.sqrt(np.sum(goal_list**2,axis=1,keepdims=True)+1e-8)) #ตำแหน่ง target-playerpos rotateเข้าแกนผู้เล่น unit vector -1,1
+        for i in range(len(b)) :
+            if self.goal_status[i] == 0 :
+                b[i] = 0.0
+                c[i,:] = 0.0
         state = np.concatenate([
-                np.array(self.goal_status, dtype=np.float32).flatten(), #0,1 
-                dist_np / math.sqrt(3 * (self.x ** 2)), # ระยะทาง = ระยะทาง / maxระยะทาง ~[0,1)
-                ((goal_list.reshape(-1, 3) @ self.rotate_matrix) / np.sqrt(np.sum(goal_list**2,axis=1,keepdims=True)+1e-8)).flatten(), #ตำแหน่ง target-playerpos rotateเข้าแกนผู้เล่น unit vector -1,1
+                a, 
+                b, 
+                c.flatten(),
                 self.player_pos.astype(np.float32).flatten() / self.x, # ตำแหน่งผู้เล่น = ตำแหน่งผู้เล่น / 1079 [0,1)
-                np.array([math.cos(self.pitch), math.sin(self.pitch), math.cos(self.yaw), math.sin(self.yaw)], dtype=np.float32) ]).reshape(1, -1) #pitch,yaw [0,1]
+                np.array([math.cos(self.pitch), math.sin(self.pitch), math.cos(self.yaw), math.sin(self.yaw)], dtype=np.float32) ]).reshape(1, -1).astype(np.float32) #pitch,yaw [0,1]
         return state
 
 
@@ -157,23 +176,23 @@ class To_point :
         reward:float = 0.0
         for i in range(len(self.goal_status)) :
             
-            if self.goal_status[i] == True :
+            if self.goal_status[i] == 1 :
                 dist_ = dist(self.player_pos, self.goal_list[i], value = True)
                 prev_dist_ = dist(self.prev_player_pos, self.goal_list[i], value = True)
                 reward += (prev_dist_ - dist_ ) / 150.0
                 
                 if case == 1 :
-                    reward = -5 #เดินออก
+                    reward = -10 #เดินออก
                 elif case == 2 :
-                    reward = -10 #เดินเต็ม
+                    reward = -5 #เดินเต็ม
                 elif case == 3 :
                     reward = -10 #เก็บไม่เรียง
-                else :
-                    reward += 5 if self.earn else 0
+                elif self.earn :
+                    reward = 5   
                 break
 
         if case == -1 :
-            reward += 5 * len(self.goal_status)
+            reward += 10 
 
         self.earn = False
 
